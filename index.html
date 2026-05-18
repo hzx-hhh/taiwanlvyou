@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="theme-color" content="#F2F2F7" />
@@ -97,19 +97,19 @@
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                   <div class="flex items-center gap-2">
-                    <span class="text-[14px] font-semibold text-slate-900">{{ day.dateTag }}</span>
-                    <span class="text-slate-300">•</span>
-                    <span class="text-[13px] font-medium text-slate-600">{{ day.city }}</span>
+                    <span class="text-[14px] font-semibold text-slate-900">
+                      {{ day.dayLabel }} <span class="text-slate-300">|</span> {{ day.date }}
+                      <span class="text-slate-300">|</span> {{ day.weekday }}
+                      <span class="text-slate-300">|</span> {{ day.city }}
+                    </span>
                   </div>
                   <p class="mt-1 text-[12px] text-slate-500">
                     {{ day.items.filter(i => i.done).length }} / {{ day.items.length }} 已完成
                   </p>
                 </div>
 
-                <span
-                  class="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-600"
-                >
-                  {{ day.title }}
+                <span class="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-600">
+                  行程
                 </span>
               </div>
 
@@ -162,6 +162,43 @@
           小提示：在手机 Safari「加入主屏幕」可更像原生 App；打卡记录会自动保存。
         </div>
       </main>
+
+      <!-- 完结撒花 Modal -->
+      <div
+        v-if="showModal"
+        class="fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-4 backdrop-blur-[2px]"
+        role="dialog"
+        aria-modal="true"
+      >
+        <div class="w-full max-w-md rounded-3xl bg-white p-5 shadow-[0_20px_60px_rgba(0,0,0,0.25)] ring-1 ring-black/10">
+          <div class="text-center">
+            <div class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-slate-900 text-white">
+              <span class="text-[22px]">🎉</span>
+            </div>
+            <h3 class="mt-3 text-[16px] font-semibold text-slate-900">
+              恭喜完成 9 天 8 夜特种兵之旅！
+            </h3>
+            <p class="mt-1 text-[13px] text-slate-600">旅途辛苦啦！愿每一段路都值得被纪念。</p>
+          </div>
+
+          <div class="mt-4 grid grid-cols-1 gap-2">
+            <button
+              type="button"
+              class="w-full rounded-2xl bg-slate-900 px-4 py-3 text-[14px] font-semibold text-white active:scale-[0.99]"
+              @click="closeModal"
+            >
+              收下祝福
+            </button>
+            <button
+              type="button"
+              class="w-full rounded-2xl bg-slate-100 px-4 py-3 text-[14px] font-semibold text-slate-700 active:scale-[0.99]"
+              @click="replayGrandCelebration"
+            >
+              再撒一次（仪式感拉满）
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <script>
@@ -197,15 +234,52 @@
         });
       }
 
+      function fireGrandConfetti() {
+        const duration = 3200;
+        const animationEnd = Date.now() + duration;
+        const defaults = {
+          startVelocity: 40,
+          spread: 360,
+          ticks: 220,
+          zIndex: 9999,
+          colors: ["#0A84FF", "#FF3B30", "#34C759", "#FF9500", "#AF52DE"],
+        };
+
+        function randomInRange(min, max) {
+          return Math.random() * (max - min) + min;
+        }
+
+        // 开场两发大礼炮
+        confetti({ ...defaults, particleCount: 160, origin: { x: 0.1, y: 0.9 } });
+        confetti({ ...defaults, particleCount: 160, origin: { x: 0.9, y: 0.9 } });
+
+        (function frame() {
+          const timeLeft = animationEnd - Date.now();
+          if (timeLeft <= 0) return;
+
+          const particleCount = Math.max(6, Math.floor(40 * (timeLeft / duration)));
+          // 顶部全屏随机洒落
+          confetti({
+            ...defaults,
+            particleCount,
+            startVelocity: randomInRange(25, 45),
+            origin: { x: Math.random(), y: randomInRange(0.0, 0.25) },
+          });
+
+          requestAnimationFrame(frame);
+        })();
+      }
+
       createApp({
         setup() {
           // 1) Mock Data（按天分组，包含：日期标签、城市、景点/活动名称、是否完成）
           const days = ref([
             {
               id: "day1",
-              dateTag: "Day 1",
-              title: "抵达 · 暖身开局",
-              city: "台北",
+              dayLabel: "Day 1",
+              date: "5.20",
+              weekday: "星期三",
+              city: "新加坡➡️台北",
               items: [
                 { id: "d1_1", name: "抵达抽取金福气", done: false },
                 { id: "d1_2", name: "大稻埕看红砖老街", done: false },
@@ -214,95 +288,111 @@
             },
             {
               id: "day2",
-              dateTag: "Day 2",
-              title: "经典必逛",
+              dayLabel: "Day 2",
+              date: "5.21",
+              weekday: "星期四",
               city: "台北",
               items: [
                 { id: "d2_1", name: "台北故宫博物院看国宝", done: false },
-                { id: "d2_2", name: "四四南村看 101", done: false },
+                { id: "d2_2", name: "四四南村看101", done: false },
                 { id: "d2_3", name: "林东芳吃牛肉面", done: false },
               ],
             },
             {
               id: "day3",
-              dateTag: "Day 3",
-              title: "台中散策",
-              city: "台中",
+              dayLabel: "Day 3",
+              date: "5.22",
+              weekday: "星期五",
+              city: "台北➡️台南",
               items: [
-                { id: "d3_1", name: "宫原眼科", done: false },
-                { id: "d3_2", name: "台中文学馆", done: false },
-                { id: "d3_3", name: "逢甲夜市", done: false },
+                { id: "d3_1", name: "搭高铁前往台南", done: false },
+                { id: "d3_2", name: "暴走赤崁楼与孔庙", done: false },
+                { id: "d3_3", name: "安平古堡看夕阳", done: false },
+                { id: "d3_4", name: "大东夜市吃小吃", done: false },
               ],
             },
             {
               id: "day4",
-              dateTag: "Day 4",
-              title: "台中 / 南投",
-              city: "台中 / 南投",
+              dayLabel: "Day 4",
+              date: "5.23",
+              weekday: "星期六",
+              city: "台南➡️台中",
               items: [
-                { id: "d4_1", name: "清境农场看绵羊", done: false },
-                { id: "d4_2", name: "日月潭游湖", done: false },
+                { id: "d4_1", name: "搭车前往台中", done: false },
+                { id: "d4_2", name: "逛宫原眼科与台中文学馆", done: false },
+                { id: "d4_3", name: "逢甲夜市吃明伦蛋饼", done: false },
               ],
             },
             {
               id: "day5",
-              dateTag: "Day 5",
-              title: "嘉义 / 阿里山",
-              city: "嘉义 / 阿里山",
+              dayLabel: "Day 5",
+              date: "5.24",
+              weekday: "星期日",
+              city: "台中➡️日月潭➡️台中",
               items: [
-                { id: "d5_1", name: "阿里山森林小火车", done: false },
-                { id: "d5_2", name: "嘉义火鸡肉饭", done: false },
+                { id: "d5_1", name: "出发前往日月潭", done: false },
+                { id: "d5_2", name: "环湖游船与骑行最美自行车道", done: false },
+                { id: "d5_3", name: "晚上返回台中住宿", done: false },
               ],
             },
             {
               id: "day6",
-              dateTag: "Day 6",
-              title: "台南古都",
-              city: "台南",
+              dayLabel: "Day 6",
+              date: "5.25",
+              weekday: "星期一",
+              city: "台中➡️阿里山➡️台中",
               items: [
-                { id: "d6_1", name: "赤崁楼与孔庙", done: false },
-                { id: "d6_2", name: "安平古堡", done: false },
-                { id: "d6_3", name: "大东夜市", done: false },
+                { id: "d6_1", name: "特种兵阿里山一日游", done: false },
+                { id: "d6_2", name: "坐森林小火车看神木", done: false },
+                { id: "d6_3", name: "吃嘉义火鸡肉饭", done: false },
+                { id: "d6_4", name: "晚上返回台中住宿", done: false },
               ],
             },
             {
               id: "day7",
-              dateTag: "Day 7",
-              title: "台南 / 台北",
-              city: "台南 / 台北",
+              dayLabel: "Day 7",
+              date: "5.26",
+              weekday: "星期二",
+              city: "台中➡️台北",
               items: [
-                { id: "d7_1", name: "温体牛肉汤与生炒鳝鱼意面", done: false },
-                { id: "d7_2", name: "搭高铁返台北", done: false },
-                { id: "d7_3", name: "三创生活园区", done: false },
+                { id: "d7_1", name: "搭高铁返回台北", done: false },
+                { id: "d7_2", name: "逛三创生活园区", done: false },
+                { id: "d7_3", name: "吃台式热炒", done: false },
               ],
             },
             {
               id: "day8",
-              dateTag: "Day 8",
-              title: "新北放风",
-              city: "新北",
+              dayLabel: "Day 8",
+              date: "5.27",
+              weekday: "星期三",
+              city: "台北➡️花莲➡️台北",
               items: [
-                { id: "d8_1", name: "瑞芳平溪线放天灯", done: false },
-                { id: "d8_2", name: "九份老街吃花生卷冰淇淋", done: false },
+                { id: "d8_1", name: "一早搭乘台铁直达花莲", done: false },
+                { id: "d8_2", name: "包车打卡清水断崖看太平洋蓝", done: false },
+                { id: "d8_3", name: "七星潭听海浪吹海风", done: false },
+                { id: "d8_4", name: "傍晚狂吃东大门夜市（原住民特色烤肉）", done: false },
+                { id: "d8_5", name: "晚上搭台铁回台北", done: false },
               ],
             },
             {
               id: "day9",
-              dateTag: "Day 9",
-              title: "收尾返程",
-              city: "台北",
+              dayLabel: "Day 9",
+              date: "5.28",
+              weekday: "星期四",
+              city: "台北➡️离开",
               items: [
                 { id: "d9_1", name: "家乐福采购伴手礼", done: false },
-                { id: "d9_2", name: "台式热炒店吃蒜炒水莲", done: false },
-                { id: "d9_3", name: "前往机场", done: false },
+                { id: "d9_2", name: "整理行李搭乘飞机离开台湾", done: false },
               ],
             },
           ]);
 
           // 2) 从 localStorage 恢复勾选状态
           const saved = safeParseJSON(localStorage.getItem(STORAGE_KEY) || "null", null);
+          const grandShown = ref(false);
           if (saved && typeof saved === "object") {
             const doneMap = saved.doneMap && typeof saved.doneMap === "object" ? saved.doneMap : {};
+            grandShown.value = !!saved.grandShown;
             for (const d of days.value) {
               for (const it of d.items) {
                 if (Object.prototype.hasOwnProperty.call(doneMap, it.id)) {
@@ -325,6 +415,8 @@
             return Math.round((doneCount.value / total) * 100);
           });
 
+          const showModal = ref(false);
+
           // 3) 任何勾选变化 -> 持久化保存
           watch(
             days,
@@ -335,9 +427,29 @@
                   doneMap[it.id] = !!it.done;
                 }
               }
-              localStorage.setItem(STORAGE_KEY, JSON.stringify({ doneMap, updatedAt: Date.now() }));
+              localStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify({ doneMap, grandShown: !!grandShown.value, updatedAt: Date.now() })
+              );
             },
             { deep: true }
+          );
+
+          // 终极庆祝：进度 100%（且本轮未庆祝过）-> 盛大撒花 + 弹窗
+          watch(
+            progressPercent,
+            (p, prev) => {
+              if (p === 100 && prev !== 100 && !grandShown.value) {
+                grandShown.value = true;
+                showModal.value = true;
+                fireGrandConfetti();
+              }
+              // 如果从 100% 回退，允许下次再次触发“完结撒花”
+              if (p < 100 && grandShown.value) {
+                grandShown.value = false;
+              }
+            },
+            { immediate: true }
           );
 
           // 4) 交互：勾选完成 -> 撒花 + 进度条自动平滑增长（CSS transition）
@@ -358,12 +470,23 @@
             }
           }
 
+          function closeModal() {
+            showModal.value = false;
+          }
+
+          function replayGrandCelebration() {
+            fireGrandConfetti();
+          }
+
           return {
             days,
             totalCount,
             doneCount,
             progressPercent,
             toggleItem,
+            showModal,
+            closeModal,
+            replayGrandCelebration,
           };
         },
       }).mount("#app");
