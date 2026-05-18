@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#F2F2F7" />
+    <title>台湾 9 天 8 夜特种兵旅行手帐</title>
+
+    <!-- Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Optional: Use a system font stack for iOS-like feel -->
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      html,
+      body {
+        height: 100%;
+        background: #f2f2f7; /* iOS grouped background */
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI",
+          Roboto, Helvetica, Arial, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      }
+      /* Make tap feel more native */
+      * {
+        -webkit-tap-highlight-color: transparent;
+      }
+      /* Safe-area friendly padding helpers */
+      .safe-top {
+        padding-top: env(safe-area-inset-top);
+      }
+      .safe-bottom {
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+    </style>
+
+    <!-- Vue 3 (CDN) -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+
+    <!-- canvas-confetti (CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  </head>
+
+  <body>
+    <div id="app" class="min-h-screen">
+      <!-- iOS-like header + global progress (sticky) -->
+      <header class="sticky top-0 z-20 safe-top bg-[#F2F2F7]/90 backdrop-blur border-b border-black/5">
+        <div class="mx-auto max-w-md px-4 pt-4 pb-3">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h1 class="truncate text-[20px] font-semibold tracking-tight text-slate-900">
+                台湾 9 天 8 夜特种兵旅行手帐
+              </h1>
+              <p class="mt-1 text-[13px] text-slate-500">
+                勾选即打卡，进度条实时增长，完成时会撒花庆祝（刷新也会保留）。
+              </p>
+            </div>
+
+            <div
+              class="shrink-0 rounded-2xl bg-white px-3 py-2 shadow-[0_1px_0_rgba(0,0,0,0.04)] ring-1 ring-black/5"
+            >
+              <div class="text-[11px] text-slate-500">进度</div>
+              <div class="mt-0.5 flex items-baseline gap-1">
+                <span class="text-[16px] font-semibold text-slate-900">{{ doneCount }}</span>
+                <span class="text-[12px] text-slate-400">/ {{ totalCount }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Progress bar -->
+          <div class="mt-3">
+            <div class="h-2 w-full overflow-hidden rounded-full bg-slate-200/70">
+              <div
+                class="h-full rounded-full bg-slate-900 transition-[width] duration-300 ease-out"
+                :style="{ width: progressPercent + '%' }"
+              ></div>
+            </div>
+            <div class="mt-1 flex items-center justify-between text-[11px] text-slate-500">
+              <span>已完成 {{ progressPercent }}%</span>
+              <span>{{ doneCount }} / {{ totalCount }}</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- content -->
+      <main class="mx-auto max-w-md px-4 pb-10 pt-4 safe-bottom">
+        <div class="space-y-4">
+          <section v-for="day in days" :key="day.id" class="space-y-3">
+            <article
+              class="rounded-2xl bg-white p-4 shadow-[0_10px_30px_rgba(15,23,42,0.06)] ring-1 ring-black/5"
+            >
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="text-[14px] font-semibold text-slate-900">{{ day.dateTag }}</span>
+                    <span class="text-slate-300">•</span>
+                    <span class="text-[13px] font-medium text-slate-600">{{ day.city }}</span>
+                  </div>
+                  <p class="mt-1 text-[12px] text-slate-500">
+                    {{ day.items.filter(i => i.done).length }} / {{ day.items.length }} 已完成
+                  </p>
+                </div>
+
+                <span
+                  class="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-600"
+                >
+                  {{ day.title }}
+                </span>
+              </div>
+
+              <div class="mt-3 space-y-2.5">
+                <div
+                  v-for="item in day.items"
+                  :key="item.id"
+                  class="flex items-start gap-3 rounded-2xl px-1 py-1"
+                >
+                  <!-- Big round checkbox -->
+                  <button
+                    type="button"
+                    class="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full transition-all duration-300"
+                    :class="item.done ? 'bg-slate-900' : 'bg-white ring-2 ring-slate-200 active:ring-slate-300'"
+                    @click="toggleItem(day.id, item.id, $event)"
+                    aria-label="打卡"
+                    title="打卡"
+                  >
+                    <svg
+                      v-show="item.done"
+                      viewBox="0 0 24 24"
+                      class="h-5 w-5 text-white"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="3"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M20 6L9 17l-5-5"></path>
+                    </svg>
+                    <span v-show="!item.done" class="h-2.5 w-2.5 rounded-full bg-slate-200"></span>
+                  </button>
+
+                  <!-- text -->
+                  <div class="min-w-0 flex-1">
+                    <div
+                      class="text-[14px] leading-relaxed text-slate-800 transition-all duration-300"
+                      :class="item.done ? 'line-through text-slate-500' : ''"
+                    >
+                      {{ item.name }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </section>
+        </div>
+
+        <div class="mt-8 text-center text-[12px] text-slate-500">
+          小提示：在手机 Safari「加入主屏幕」可更像原生 App；打卡记录会自动保存。
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const { createApp, ref, computed, watch } = Vue;
+
+      // localStorage key
+      const STORAGE_KEY = "tw_9d8n_soldier_journal_v1";
+
+      function safeParseJSON(text, fallback) {
+        try {
+          return JSON.parse(text);
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function fireConfettiFromEvent(evt) {
+        const w = window.innerWidth || 1;
+        const h = window.innerHeight || 1;
+        const x = evt && typeof evt.clientX === "number" ? Math.min(Math.max(evt.clientX / w, 0), 1) : 0.5;
+        const y = evt && typeof evt.clientY === "number" ? Math.min(Math.max(evt.clientY / h, 0), 1) : 0.15;
+
+        // 轻量、欢快的一次撒花
+        confetti({
+          particleCount: 70,
+          spread: 60,
+          startVelocity: 28,
+          scalar: 0.9,
+          ticks: 180,
+          gravity: 1,
+          origin: { x, y },
+          colors: ["#0A84FF", "#FF3B30", "#34C759", "#FF9500", "#AF52DE"],
+        });
+      }
+
+      createApp({
+        setup() {
+          // 1) Mock Data（按天分组，包含：日期标签、城市、景点/活动名称、是否完成）
+          const days = ref([
+            {
+              id: "day1",
+              dateTag: "Day 1",
+              title: "抵达 · 暖身开局",
+              city: "台北",
+              items: [
+                { id: "d1_1", name: "抵达抽取金福气", done: false },
+                { id: "d1_2", name: "大稻埕看红砖老街", done: false },
+                { id: "d1_3", name: "宁夏夜市吃蛋黄芋饼", done: false },
+              ],
+            },
+            {
+              id: "day2",
+              dateTag: "Day 2",
+              title: "经典必逛",
+              city: "台北",
+              items: [
+                { id: "d2_1", name: "台北故宫博物院看国宝", done: false },
+                { id: "d2_2", name: "四四南村看 101", done: false },
+                { id: "d2_3", name: "林东芳吃牛肉面", done: false },
+              ],
+            },
+            {
+              id: "day3",
+              dateTag: "Day 3",
+              title: "台中散策",
+              city: "台中",
+              items: [
+                { id: "d3_1", name: "宫原眼科", done: false },
+                { id: "d3_2", name: "台中文学馆", done: false },
+                { id: "d3_3", name: "逢甲夜市", done: false },
+              ],
+            },
+            {
+              id: "day4",
+              dateTag: "Day 4",
+              title: "台中 / 南投",
+              city: "台中 / 南投",
+              items: [
+                { id: "d4_1", name: "清境农场看绵羊", done: false },
+                { id: "d4_2", name: "日月潭游湖", done: false },
+              ],
+            },
+            {
+              id: "day5",
+              dateTag: "Day 5",
+              title: "嘉义 / 阿里山",
+              city: "嘉义 / 阿里山",
+              items: [
+                { id: "d5_1", name: "阿里山森林小火车", done: false },
+                { id: "d5_2", name: "嘉义火鸡肉饭", done: false },
+              ],
+            },
+            {
+              id: "day6",
+              dateTag: "Day 6",
+              title: "台南古都",
+              city: "台南",
+              items: [
+                { id: "d6_1", name: "赤崁楼与孔庙", done: false },
+                { id: "d6_2", name: "安平古堡", done: false },
+                { id: "d6_3", name: "大东夜市", done: false },
+              ],
+            },
+            {
+              id: "day7",
+              dateTag: "Day 7",
+              title: "台南 / 台北",
+              city: "台南 / 台北",
+              items: [
+                { id: "d7_1", name: "温体牛肉汤与生炒鳝鱼意面", done: false },
+                { id: "d7_2", name: "搭高铁返台北", done: false },
+                { id: "d7_3", name: "三创生活园区", done: false },
+              ],
+            },
+            {
+              id: "day8",
+              dateTag: "Day 8",
+              title: "新北放风",
+              city: "新北",
+              items: [
+                { id: "d8_1", name: "瑞芳平溪线放天灯", done: false },
+                { id: "d8_2", name: "九份老街吃花生卷冰淇淋", done: false },
+              ],
+            },
+            {
+              id: "day9",
+              dateTag: "Day 9",
+              title: "收尾返程",
+              city: "台北",
+              items: [
+                { id: "d9_1", name: "家乐福采购伴手礼", done: false },
+                { id: "d9_2", name: "台式热炒店吃蒜炒水莲", done: false },
+                { id: "d9_3", name: "前往机场", done: false },
+              ],
+            },
+          ]);
+
+          // 2) 从 localStorage 恢复勾选状态
+          const saved = safeParseJSON(localStorage.getItem(STORAGE_KEY) || "null", null);
+          if (saved && typeof saved === "object") {
+            const doneMap = saved.doneMap && typeof saved.doneMap === "object" ? saved.doneMap : {};
+            for (const d of days.value) {
+              for (const it of d.items) {
+                if (Object.prototype.hasOwnProperty.call(doneMap, it.id)) {
+                  it.done = !!doneMap[it.id];
+                }
+              }
+            }
+          }
+
+          const totalCount = computed(() => {
+            return days.value.reduce((sum, d) => sum + d.items.length, 0);
+          });
+
+          const doneCount = computed(() => {
+            return days.value.reduce((sum, d) => sum + d.items.filter((i) => i.done).length, 0);
+          });
+
+          const progressPercent = computed(() => {
+            const total = totalCount.value || 1;
+            return Math.round((doneCount.value / total) * 100);
+          });
+
+          // 3) 任何勾选变化 -> 持久化保存
+          watch(
+            days,
+            (val) => {
+              const doneMap = {};
+              for (const d of val) {
+                for (const it of d.items) {
+                  doneMap[it.id] = !!it.done;
+                }
+              }
+              localStorage.setItem(STORAGE_KEY, JSON.stringify({ doneMap, updatedAt: Date.now() }));
+            },
+            { deep: true }
+          );
+
+          // 4) 交互：勾选完成 -> 撒花 + 进度条自动平滑增长（CSS transition）
+          function toggleItem(dayId, itemId, evt) {
+            for (const d of days.value) {
+              if (d.id !== dayId) continue;
+              for (const it of d.items) {
+                if (it.id !== itemId) continue;
+                const wasDone = it.done;
+                it.done = !it.done;
+
+                // 只在“完成”的瞬间触发撒花
+                if (!wasDone && it.done) {
+                  fireConfettiFromEvent(evt);
+                }
+                return;
+              }
+            }
+          }
+
+          return {
+            days,
+            totalCount,
+            doneCount,
+            progressPercent,
+            toggleItem,
+          };
+        },
+      }).mount("#app");
+    </script>
+  </body>
+</html>
